@@ -6,7 +6,7 @@
     <!-- Define charset UTF-8 para suportar caracteres especiais -->
     <meta charset="UTF-8">
     <!-- Configuração de responsividade para dispositivos móveis -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- Título da página exibido na aba do navegador -->
     <title>Green Agro Commodities - Sistema de Irrigação Inteligente</title>
     
@@ -15,6 +15,8 @@
     <link rel="stylesheet" href="estilos/style.css">
     
     <!-- ========== BIBLIOTECAS EXTERNAS (CDN) ========== -->
+    <!-- Lucide: ícones consistentes para todas as páginas -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
     <!-- Chart.js: Biblioteca para criar gráficos e visualizações -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- TensorFlow.js: Machine Learning em JavaScript para previsões -->
@@ -34,16 +36,11 @@
     <!-- Leaflet JS: Script para mapas interativos -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
-    <!-- ========== ÍCONES ========== -->
-    <!-- Font Awesome: Biblioteca com milhares de ícones -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-
 </head>
 <body>
-    <!-- ========== ELEMENTOS DE NAVEGAÇÃO ========== -->
+<!-- ========== ELEMENTOS DE NAVEGAÇÃO ========== -->
     <!-- Botão para abrir/fechar menu lateral em dispositivos móveis -->
-    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <button class="menu-toggle" onclick="toggleSidebar()"><i data-lucide="menu" class="ui-icon" aria-hidden="true"></i></button>
     <!-- Overlay para fechar sidebar ao clicar fora dela -->
     <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
 
@@ -63,19 +60,19 @@
             
             <!-- ========== FORMULÁRIO DE LOGIN ========== -->
             <!-- Campo de entrada: nome de usuário -->
-            <div class="form-group"><label><i class="fas fa-user"></i> Nome do Usuário</label><input type="text" id="username" value="admin"></div>
+            <div class="form-group"><label><i data-lucide="user-round" class="ui-icon" aria-hidden="true"></i> Nome do Usuário</label><input type="text" id="username" value="admin"></div>
             <!-- Campo de entrada: código de acesso/senha com toggle de visibilidade -->
             <div class="form-group">
-                <label><i class="fas fa-lock"></i> Código de Acesso</label>
+                <label><i data-lucide="lock" class="ui-icon" aria-hidden="true"></i> Código de Acesso</label>
                 <div style="position: relative;">
                     <input type="password" id="access-code" value="1234">
                     <!-- Botão para mostrar/esconder senha -->
-                    <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility()" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--gray-500); font-size: 18px;"><i class="fas fa-eye" id="togglePasswordIcon"></i></button>
+                    <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility()" aria-label="Mostrar código" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--gray-500); font-size: 18px;"><i data-lucide="eye" class="ui-icon" id="togglePasswordIcon" aria-hidden="true"></i></button>
                 </div>
                 <small style="color: gray; display: block; margin-top: 5px;">Código: ****</small>
             </div>
             <!-- Botão para enviar credenciais de login -->
-            <button class="btn-login" onclick="fazerLogin()"><i class="fas fa-sign-in-alt"></i> Entrar</button>
+            <button class="btn-login" onclick="fazerLogin()"><i data-lucide="log-in" class="ui-icon" aria-hidden="true"></i> Entrar</button>
         </div>
     </div>
 
@@ -99,20 +96,20 @@
             <!-- Lista de links para diferentes seções do dashboard -->
             <ul class="sidebar-nav">
                 <!-- Link para página Dashboard (visão geral) -->
-                <li class="nav-item" data-page="dashboard"><a href="javascript:void(0)" onclick="mudarPagina('dashboard')"><i class="fas fa-home"></i><span>Dashboard</span></a></li>
+                <li class="nav-item" data-page="dashboard"><a href="javascript:void(0)" onclick="mudarPagina('dashboard')"><i data-lucide="layout-dashboard" class="ui-icon" aria-hidden="true"></i><span>Dashboard</span></a></li>
                 <!-- Link para página de Gráficos (histórico e análises) -->
-                <li class="nav-item" data-page="graficos"><a href="javascript:void(0)" onclick="mudarPagina('graficos')"><i class="fas fa-chart-line"></i><span>Gráficos</span></a></li>
+                <li class="nav-item" data-page="graficos"><a href="javascript:void(0)" onclick="mudarPagina('graficos')"><i data-lucide="chart-no-axes-combined" class="ui-icon" aria-hidden="true"></i><span>Gráficos</span></a></li>
                 <!-- Link para página de Dispositivos (status de hardware) -->
-                <li class="nav-item" data-page="dispositivos"><a href="javascript:void(0)" onclick="mudarPagina('dispositivos')"><i class="fas fa-microchip"></i><span>Dispositivos</span></a></li>
+                <li class="nav-item" data-page="dispositivos"><a href="javascript:void(0)" onclick="mudarPagina('dispositivos')"><i data-lucide="microchip" class="ui-icon" aria-hidden="true"></i><span>Dispositivos</span></a></li>
                 <!-- Link para página de Alertas (log de eventos) -->
-                <li class="nav-item" data-page="alertas"><a href="javascript:void(0)" onclick="mudarPagina('alertas')"><i class="fas fa-exclamation-triangle"></i><span>Alertas</span></a></li>
+                <li class="nav-item" data-page="alertas"><a href="javascript:void(0)" onclick="mudarPagina('alertas')"><i data-lucide="bell-ring" class="ui-icon" aria-hidden="true"></i><span>Alertas</span></a></li>
                 <!-- Link para página de Configurações (ajustes do sistema) -->
-                <li class="nav-item" data-page="configuracoes"><a href="javascript:void(0)" onclick="mudarPagina('configuracoes')"><i class="fas fa-cog"></i><span>Configurações</span></a></li>
+                <li class="nav-item" data-page="configuracoes"><a href="javascript:void(0)" onclick="mudarPagina('configuracoes')"><i data-lucide="sliders-horizontal" class="ui-icon" aria-hidden="true"></i><span>Configurações</span></a></li>
             </ul>
             
             <!-- ========== SEÇÃO DE USUÁRIO (FOOTER SIDEBAR) ========== -->
             <!-- Informações do usuário logado e botão de logout -->
-            <div class="sidebar-user"><div class="user-info"><i class="fas fa-user-circle"></i><span id="userDisplay">Usuário</span></div><button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button></div>
+            <div class="sidebar-user"><div class="user-info"><i data-lucide="circle-user-round" class="ui-icon" aria-hidden="true"></i><span id="userDisplay">Usuário</span></div><button class="btn-logout" onclick="logout()" aria-label="Sair"><i data-lucide="log-out" class="ui-icon" aria-hidden="true"></i></button></div>
         </div>
 
         <!-- ========== CONTEÚDO PRINCIPAL ========== -->
@@ -124,32 +121,32 @@
                 <!-- Título da página (muda conforme a página selecionada) -->
                 <div class="page-title"><h1 id="pageTitle">Dashboard</h1><p id="pageSubtitle">Visão geral do sistema de irrigação</p></div>
                 <!-- Data e hora atual do sistema -->
-                <div class="header-datetime"><i class="far fa-calendar"></i><span id="currentDate"></span><i class="far fa-clock"></i><span id="currentTime"></span></div>
+                <div class="header-datetime"><i data-lucide="calendar-days" class="ui-icon" aria-hidden="true"></i><span id="currentDate"></span><i data-lucide="clock" class="ui-icon" aria-hidden="true"></i><span id="currentTime"></span></div>
             </div>
 
             <!-- ========== PÁGINA: DASHBOARD ========== -->
             <!-- Página principal com resumo do sistema e status em tempo real -->
             <div id="page-dashboard" class="page active">
                 <!-- Botão para ativar reconhecimento de voz (comandos por voz) -->
-                <button class="voice-btn" onclick="iniciarEscuta()"><i class="fas fa-microphone"></i> Comando de Voz</button>
+                <button class="voice-btn" onclick="iniciarEscuta()"><i data-lucide="mic" class="ui-icon" aria-hidden="true"></i> Comando de Voz</button>
                 
                 <!-- ========== PREVISÃO DO TEMPO ========== -->
                 <!-- Card com informações da previsão meteorológica -->
-                <div class="weather-card"><i class="fas fa-cloud-sun fa-2x"></i><div id="previsaoConteudo">Carregando previsão...</div></div>
+                <div class="weather-card"><i data-lucide="cloud-sun" class="ui-icon weather-icon" aria-hidden="true"></i><div id="previsaoConteudo">Carregando previsão...</div></div>
                 
                 <!-- ========== ALERTA DE CHUVA ========== -->
                 <!-- Alerta que aparece quando há previsão de chuva -->
-                <div id="rainAlert" style="display: none;" class="rain-alert"><i class="fas fa-cloud-rain"></i> <span id="rainAlertMsg"></span></div>
+                <div id="rainAlert" style="display: none;" class="rain-alert"><i data-lucide="cloud-rain" class="ui-icon" aria-hidden="true"></i> <span id="rainAlertMsg"></span></div>
                 
                 <!-- ========== GRID DE SENSORES ========== -->
                 <!-- Exibe os três sensores principais em cards -->
                 <div class="sensors-grid">
                     <!-- Card 1: Temperatura do ar (DHT11) -->
-                    <div class="sensor-card"><div class="card-header"><div class="card-icon temperature"><i class="fas fa-thermometer-half"></i></div><div><h3>Temperatura</h3><small>DHT11</small></div></div><div class="sensor-value" id="tempValue">--.- °C</div><div class="progress-bar"><div class="progress-fill" id="tempProgress" style="width: 0%"></div></div><div class="sensor-status status-offline" id="tempStatus">⏳ Aguardando dados</div></div>
+                    <div class="sensor-card"><div class="card-header"><div class="card-icon temperature"><i data-lucide="thermometer" class="ui-icon" aria-hidden="true"></i></div><div><h3>Temperatura</h3><small>DHT11</small></div></div><div class="sensor-value" id="tempValue"><span class="sensor-number">--.-</span><span class="sensor-unit">°C</span></div><div class="progress-bar"><div class="progress-fill" id="tempProgress" style="width: 0%"></div></div><div class="sensor-status status-offline" id="tempStatus"><i data-lucide="clock" class="ui-icon" aria-hidden="true"></i> Aguardando dados</div></div>
                     <!-- Card 2: Umidade do ar (DHT11) -->
-                    <div class="sensor-card"><div class="card-header"><div class="card-icon humidity"><i class="fas fa-tint"></i></div><div><h3>Humidade do Ar</h3><small>DHT11</small></div></div><div class="sensor-value" id="humValue">--.- %</div><div class="progress-bar"><div class="progress-fill" id="humProgress" style="width: 0%"></div></div><div class="sensor-status status-offline" id="humStatus">⏳ Aguardando dados</div></div>
+                    <div class="sensor-card"><div class="card-header"><div class="card-icon humidity"><i data-lucide="droplet" class="ui-icon" aria-hidden="true"></i></div><div><h3>Humidade do Ar</h3><small>DHT11</small></div></div><div class="sensor-value" id="humValue"><span class="sensor-number">--.-</span><span class="sensor-unit">%</span></div><div class="progress-bar"><div class="progress-fill" id="humProgress" style="width: 0%"></div></div><div class="sensor-status status-offline" id="humStatus"><i data-lucide="clock" class="ui-icon" aria-hidden="true"></i> Aguardando dados</div></div>
                     <!-- Card 3: Umidade do solo (sensor capacitivo) -->
-                    <div class="sensor-card"><div class="card-header"><div class="card-icon soil"><i class="fas fa-seedling"></i></div><div><h3>Humidade do Solo</h3><small>Capacitivo</small></div></div><div class="sensor-value" id="soilValue">--.- %</div><div class="progress-bar"><div class="progress-fill" id="soilProgress" style="width: 0%"></div></div><div class="sensor-status status-offline" id="soilStatus">⏳ Aguardando dados</div></div>
+                    <div class="sensor-card"><div class="card-header"><div class="card-icon soil"><i data-lucide="sprout" class="ui-icon" aria-hidden="true"></i></div><div><h3>Humidade do Solo</h3><small>Capacitivo</small></div></div><div class="sensor-value" id="soilValue"><span class="sensor-number">--.-</span><span class="sensor-unit">%</span></div><div class="progress-bar"><div class="progress-fill" id="soilProgress" style="width: 0%"></div></div><div class="sensor-status status-offline" id="soilStatus"><i data-lucide="clock" class="ui-icon" aria-hidden="true"></i> Aguardando dados</div></div>
                 </div>
 
                 <!-- ========== GRÁFICO DE HISTÓRICO 24H ========== -->
@@ -180,7 +177,7 @@
                     <div class="alerts-card">
                         <h3>Alertas Recentes</h3>
                         <!-- Lista dinâmica de alertas -->
-                        <div id="alertasLista"><div class="alert-item"><div class="alert-icon warning"><i class="fas fa-info-circle"></i></div><div>Aguardando conexão dos sensores</div><small>---</small></div></div>
+                        <div id="alertasLista"><div class="alert-item"><div class="alert-icon warning"><i data-lucide="info" class="ui-icon" aria-hidden="true"></i></div><div>Aguardando conexão dos sensores</div><small>---</small></div></div>
                     </div>
                 </div>
 
@@ -191,14 +188,14 @@
                     <!-- Botões de controle do motor (ligado por padrão bloqueados) -->
                     <div class="control-buttons">
                         <!-- Botão para ligar o motor -->
-                        <button class="btn-control on" onclick="controlarMotor('on')" disabled><i class="fas fa-play"></i> Ligar</button>
+                        <button class="btn-control on" onclick="controlarMotor('on')" disabled><i data-lucide="play" class="ui-icon" aria-hidden="true"></i> Ligar</button>
                         <!-- Botão para desligar o motor -->
-                        <button class="btn-control off" onclick="controlarMotor('off')" disabled><i class="fas fa-stop"></i> Desligar</button>
+                        <button class="btn-control off" onclick="controlarMotor('off')" disabled><i data-lucide="square" class="ui-icon" aria-hidden="true"></i> Desligar</button>
                         <!-- Botão para ativar modo automático -->
-                        <button class="btn-control auto" onclick="controlarMotor('auto')" disabled><i class="fas fa-sync"></i> Auto</button>
+                        <button class="btn-control auto" onclick="controlarMotor('auto')" disabled><i data-lucide="refresh-cw" class="ui-icon" aria-hidden="true"></i> Auto</button>
                     </div>
                     <!-- Area de status do motor -->
-                    <div style="background: var(--gray-100); padding: 15px; border-radius: 12px; text-align: center;" id="motorStatusBar"><i class="fas fa-motor"></i> Sistema aguardando conexão</div>
+                    <div style="background: var(--gray-100); padding: 15px; border-radius: 12px; text-align: center;" id="motorStatusBar"><i data-lucide="settings" class="ui-icon" aria-hidden="true"></i> Sistema aguardando conexão</div>
                 </div>
             </div>
 
@@ -223,10 +220,10 @@
                 <div class="status-card"><h3>ESP32</h3><div class="status-item"><span>Status:</span><span class="status-value offline" id="espStatus2">Offline</span></div><div class="status-item"><span>IP:</span><span id="espIP">---.---.---.---</span></div><div class="status-item"><span>WiFi:</span><span class="status-value offline" id="wifiStatus2">Desconectado</span></div><div class="status-item"><span>Última comunicação:</span><span id="ultimaComunicacao">---</span></div></div>
                 
                 <!-- Card: Status dos sensores conectados -->
-                <div class="status-card"><h3>Sensores</h3><div class="status-item"><span>🌡️ Temperatura:</span><span class="status-value offline" id="sensorTempStatus">Desconectado</span></div><div class="status-item"><span>💧 Humidade Ar:</span><span class="status-value offline" id="sensorHumStatus">Desconectado</span></div><div class="status-item"><span>🌱 Humidade Solo:</span><span class="status-value offline" id="sensorSoilStatus">Desconectado</span></div><div id="sensoresAdicionaisLista"></div></div>
+                <div class="status-card"><h3>Sensores</h3><div class="status-item"><span><i data-lucide="thermometer" class="ui-icon sensor-label-icon" aria-hidden="true"></i> Temperatura:</span><span class="status-value offline" id="sensorTempStatus">Desconectado</span></div><div class="status-item"><span><i data-lucide="droplet" class="ui-icon sensor-label-icon" aria-hidden="true"></i> Humidade Ar:</span><span class="status-value offline" id="sensorHumStatus">Desconectado</span></div><div class="status-item"><span><i data-lucide="sprout" class="ui-icon sensor-label-icon" aria-hidden="true"></i> Humidade Solo:</span><span class="status-value offline" id="sensorSoilStatus">Desconectado</span></div><div id="sensoresAdicionaisLista"></div></div>
                 
                 <!-- Card: Status dos atuadores (motor) -->
-                <div class="status-card"><h3>Atuadores</h3><div class="status-item"><span>⚙️ Motor Irrigação:</span><span class="status-value offline" id="motorStatusDisplay2">Desconectado</span></div></div>
+                <div class="status-card"><h3>Atuadores</h3><div class="status-item"><span><i data-lucide="settings" class="ui-icon sensor-label-icon" aria-hidden="true"></i> Motor Irrigação:</span><span class="status-value offline" id="motorStatusDisplay2">Desconectado</span></div></div>
             </div>
 
             <!-- ========== PÁGINA: ALERTAS ========== -->
@@ -247,7 +244,7 @@
                 
                 <!-- ========== HISTÓRICO DE EVENTOS ========== -->
                 <!-- Lista com todos os logs do sistema -->
-                <div class="alerts-card"><h3>Histórico de Eventos</h3><div id="logsLista" style="max-height: 500px; overflow-y: auto;"><div class="alert-item"><div class="alert-icon warning"><i class="fas fa-clock"></i></div><div>Sistema aguardando dados</div><small>Agora</small></div></div></div>
+                <div class="alerts-card"><h3>Histórico de Eventos</h3><div id="logsLista" style="max-height: 500px; overflow-y: auto;"><div class="alert-item"><div class="alert-icon warning"><i data-lucide="clock" class="ui-icon" aria-hidden="true"></i></div><div>Sistema aguardando dados</div><small>Agora</small></div></div></div>
             </div>
 
             <!-- ========== PÁGINA: CONFIGURAÇÕES ========== -->
@@ -255,7 +252,7 @@
             <div id="page-configuracoes" class="page">
                 <!-- ========== SEÇÃO: CONFIGURAÇÕES GERAIS ========== -->
                 <!-- Configurações gerais do painel e notificações -->
-                <div class="settings-section"><h3><i class="fas fa-sliders-h"></i> Configurações Gerais</h3>
+                <div class="settings-section"><h3><i data-lucide="sliders-horizontal" class="ui-icon" aria-hidden="true"></i> Configurações Gerais</h3>
                     <!-- Toggle para ativar/desativar modo escuro -->
                     <div class="setting-item"><div class="setting-info"><strong>Modo Escuro</strong><small>Alternar tema do painel</small></div><div class="toggle-switch" id="darkModeToggle" onclick="toggleDarkMode()"><div class="toggle-slider"></div></div></div>
                     <!-- Toggle para habilitar notificações push -->
@@ -264,26 +261,26 @@
                 
                 <!-- ========== SEÇÃO: SENSORES CONECTADOS ========== -->
                 <!-- Configuração e gerenciamento dos sensores -->
-                <div class="settings-section"><h3><i class="fas fa-microchip"></i> Sensores Conectados</h3>
+                <div class="settings-section"><h3><i data-lucide="cpu" class="ui-icon" aria-hidden="true"></i> Sensores Conectados</h3>
                     <!-- Lista de sensores padrões conectados -->
                     <div id="sensores-lista">
                         <!-- Sensor 1: Temperatura -->
-                        <div class="setting-item"><div class="setting-info"><strong><i class="fas fa-thermometer-half"></i> Temperatura (DHT11)</strong><small>GPIO 4 · Aguardando</small></div><span class="status-value waiting" id="configTempStatus">Aguardando</span></div>
+                        <div class="setting-item"><div class="setting-info"><strong><i data-lucide="thermometer" class="ui-icon" aria-hidden="true"></i> Temperatura (DHT11)</strong><small>GPIO 4 · Aguardando</small></div><span class="status-value waiting" id="configTempStatus">Aguardando</span></div>
                         <!-- Sensor 2: Umidade do ar -->
-                        <div class="setting-item"><div class="setting-info"><strong><i class="fas fa-tint"></i> Humidade Ar (DHT11)</strong><small>GPIO 4 · Aguardando</small></div><span class="status-value waiting" id="configHumStatus">Aguardando</span></div>
+                        <div class="setting-item"><div class="setting-info"><strong><i data-lucide="droplet" class="ui-icon" aria-hidden="true"></i> Humidade Ar (DHT11)</strong><small>GPIO 4 · Aguardando</small></div><span class="status-value waiting" id="configHumStatus">Aguardando</span></div>
                         <!-- Sensor 3: Umidade do solo -->
-                        <div class="setting-item"><div class="setting-info"><strong><i class="fas fa-seedling"></i> Humidade Solo</strong><small>GPIO 34 · Aguardando</small></div><span class="status-value waiting" id="configSoilStatus">Aguardando</span></div>
+                        <div class="setting-item"><div class="setting-info"><strong><i data-lucide="sprout" class="ui-icon" aria-hidden="true"></i> Humidade Solo</strong><small>GPIO 34 · Aguardando</small></div><span class="status-value waiting" id="configSoilStatus">Aguardando</span></div>
                     </div>
                     
                     <!-- Botão para adicionar novo sensor customizado -->
-                    <button class="btn-add-sensor" onclick="mostrarFormSensor()"><i class="fas fa-plus-circle"></i> Adicionar Novo Sensor</button>
+                    <button class="btn-add-sensor" onclick="mostrarFormSensor()"><i data-lucide="circle-plus" class="ui-icon" aria-hidden="true"></i> Adicionar Novo Sensor</button>
                     
                     <!-- ========== FORMULÁRIO: ADICIONAR NOVO SENSOR ========== -->
                     <!-- Formulário oculto para configurar sensores adicionais -->
                     <div id="novoSensorForm" style="display: none; margin-top: 20px; padding: 20px; background: var(--gray-100); border-radius: 16px;">
                         <h4>Configurar Novo Sensor</h4>
                         <!-- Seletor de tipo de sensor -->
-                        <div style="margin-bottom:15px;"><label>Tipo</label><select id="tipoSensor" style="width:100%; padding:10px; border-radius:8px;"><option value="temperatura">🌡️ Temperatura</option><option value="humidade">💧 Humidade</option><option value="solo">🌱 Solo</option></select></div>
+                        <div style="margin-bottom:15px;"><label>Tipo</label><select id="tipoSensor" style="width:100%; padding:10px; border-radius:8px;"><option value="temperatura">Temperatura</option><option value="humidade">Humidade</option><option value="solo">Solo</option></select></div>
                         <!-- Campo: Nome do sensor -->
                         <div style="margin-bottom:15px;"><label>Nome</label><input type="text" id="nomeSensor" placeholder="Ex: Sensor Sul" style="width:100%; padding:10px; border-radius:8px;"></div>
                         <!-- Campo: Número do GPIO -->
@@ -297,7 +294,7 @@
                 
                 <!-- ========== SEÇÃO: IRRIGAÇÃO ========== -->
                 <!-- Configurações do sistema de irrigação automática -->
-                <div class="settings-section"><h3><i class="fas fa-water"></i> Irrigação</h3>
+                <div class="settings-section"><h3><i data-lucide="droplet" class="ui-icon" aria-hidden="true"></i> Irrigação</h3>
                     <!-- Toggle para modo automático -->
                     <div class="setting-item"><div class="setting-info"><strong>Modo Automático</strong><small>Irrigação baseada em regras</small></div><div class="toggle-switch" id="autoModeToggle" onclick="toggleAutoMode()"><div class="toggle-slider"></div></div></div>
                     <!-- Limite para solo seco (ligar irrigação) -->
@@ -310,7 +307,7 @@
                 
                 <!-- ========== SEÇÃO: BACKUP E EXPORTAÇÃO ========== -->
                 <!-- Funções de backup de dados e configurações -->
-                <div class="settings-section"><h3><i class="fas fa-save"></i> Backup</h3>
+                <div class="settings-section"><h3><i data-lucide="save" class="ui-icon" aria-hidden="true"></i> Backup</h3>
                     <!-- Exportar dados em formato CSV -->
                     <div class="setting-item"><div class="setting-info"><strong>Exportar dados</strong><small>Baixar CSV</small></div><button class="btn-settings" onclick="exportarDados()">Exportar</button></div>
                     <!-- Fazer backup das configurações do sistema -->
@@ -325,7 +322,7 @@
     <div id="loadingOverlay" class="loading-overlay">
         <div class="loading-card">
             <!-- Ícone animado de carregamento -->
-            <i class="fas fa-spinner fa-pulse fa-3x" style="color: var(--primary);"></i>
+            <i data-lucide="refresh-cw" class="ui-icon loading-icon" aria-hidden="true"></i>
             <!-- Mensagem de carregamento -->
             <p style="margin-top: 15px;">Carregando dados do sistema...</p>
         </div>
@@ -336,6 +333,27 @@
     <script src="scripts/app.js"></script>
     <!-- Script complementar (funções adicionais e utilitários) -->
     <script src="js/script.js"></script>
+    <script>
+        function renderLucideIcons() {
+            lucide.createIcons();
+            document.querySelectorAll('svg[data-lucide]').forEach(icon => icon.removeAttribute('data-lucide'));
+        }
+
+        renderLucideIcons();
+
+        const iconObserver = new MutationObserver((mutations) => {
+            const hasNewIcons = mutations.some(({ addedNodes }) =>
+                Array.from(addedNodes).some(node =>
+                    node.nodeType === Node.ELEMENT_NODE &&
+                    (node.matches('i[data-lucide]') || node.querySelector('i[data-lucide]'))
+                )
+            );
+
+            if (hasNewIcons) renderLucideIcons();
+        });
+
+        iconObserver.observe(document.body, { childList: true, subtree: true });
+    </script>
     
     <!-- ========== FUNÇÃO DE TOGGLE DE VISIBILIDADE DA SENHA ========== -->
     <!-- Script para mostrar/esconder a senha e alternar ícone do olho -->
@@ -347,18 +365,17 @@
         function togglePasswordVisibility() {
             const passwordInput = document.getElementById('access-code');
             const toggleIcon = document.getElementById('togglePasswordIcon');
+            const toggleButton = toggleIcon.parentElement;
             
             // Alterna entre mostrar e esconder a senha
             if (passwordInput.type === 'password') {
                 passwordInput.type = 'text';
-                // Muda o ícone para "olho fechado" (slash)
-                toggleIcon.classList.remove('fa-eye');
-                toggleIcon.classList.add('fa-eye-slash');
+                toggleIcon.outerHTML = renderIcon('eye-off', 'togglePasswordIcon');
+                toggleButton.setAttribute('aria-label', 'Ocultar código');
             } else {
                 passwordInput.type = 'password';
-                // Muda o ícone para "olho aberto"
-                toggleIcon.classList.remove('fa-eye-slash');
-                toggleIcon.classList.add('fa-eye');
+                toggleIcon.outerHTML = renderIcon('eye', 'togglePasswordIcon');
+                toggleButton.setAttribute('aria-label', 'Mostrar código');
             }
         }
     </script>

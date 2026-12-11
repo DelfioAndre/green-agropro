@@ -29,6 +29,16 @@ const OFFLINE_TIMEOUT = 60000;        // 60 segundos
 const MOTOR_MAX_TIME = 120000;        // 2 minutos
 const HYSTERESIS_OFFSET = 5;          // Histerese para irrigação
 
+function renderIcon(name, id = '') {
+    const aliases = { alert: 'triangle-alert', check: 'circle-check', x: 'circle-x', stop: 'square' };
+    const iconId = id ? ` id="${id}"` : '';
+    return `<i data-lucide="${aliases[name] || name}" class="ui-icon"${iconId} aria-hidden="true"></i>`;
+}
+
+function setSensorValue(id, value) {
+    document.getElementById(id).querySelector('.sensor-number').textContent = value;
+}
+
 // ============================================================
 // 2️⃣ VARIÁVEIS GLOBAIS
 // ============================================================
@@ -48,6 +58,7 @@ let timeoutAutoDesliga = null;        // ID do timeout de auto-desligamento
 
 // 📊 Sensores
 let lastUpdateTime = 0;               // Última vez que dados foram recebidos
+let esp32Offline = false;
 let chanceChuva = 0;                  // Chance de chuva em %
 let rainAlertActive = false;          // Alerta de chuva ativo?
 let sensoresAdicionais = [];          // Sensores personalizados adicionados
@@ -98,7 +109,7 @@ function fazerLogin() {
             if (overlay) overlay.style.display = 'none';
         }, 1000);
     } else {
-        showToast('❌ Código inválido! Use 1234', 'error');
+        showToast('Código inválido! Use 1234', 'error');
     }
 }
 
@@ -124,11 +135,11 @@ function logout() {
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast-notification ${type}`;
-    let icon = 'fa-info-circle';
-    if (type === 'warning') icon = 'fa-exclamation-triangle';
-    if (type === 'error') icon = 'fa-times-circle';
-    if (type === 'success') icon = 'fa-check-circle';
-    toast.innerHTML = `<i class="fas ${icon}"></i> ${message}`;
+    let icon = 'info';
+    if (type === 'warning') icon = 'alert';
+    if (type === 'error') icon = 'x';
+    if (type === 'success') icon = 'check';
+    toast.innerHTML = `${renderIcon(icon)} ${message}`;
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);
 }
@@ -154,6 +165,7 @@ function toggleDarkMode() {
         document.documentElement.setAttribute('data-theme', 'light');
         localStorage.setItem('theme', 'light');
     }
+    atualizarTemaGraficos();
 }
 
 /**
@@ -174,10 +186,17 @@ function mudarPagina(pagina) {
         configuracoes: 'Configurações'
     };
     document.getElementById('pageTitle').textContent = titulos[pagina];
+
+    document.querySelector('.main-content').scrollTop = 0;
     
+    if (pagina === 'graficos') {
+        setTimeout(() => Object.values(charts).forEach(chart => chart?.resize()), 0);
+    }
     if (pagina === 'dispositivos' && map) setTimeout(() => map.invalidateSize(), 100);
     if (pagina === 'alertas') carregarLogs();
-    if (window.innerWidth <= 768) toggleSidebar();
+    if (window.innerWidth <= 768 && document.getElementById('sidebar').classList.contains('open')) {
+        toggleSidebar();
+    }
 }
 
 /**
@@ -213,6 +232,17 @@ function iniciarFirebase() {
             }
         });
 
+        database.ref('configuracoes/modo').on('value', (snapshot) => {
+            const modo = snapshot.val();
+            if (modo !== 'auto' && modo !== 'manual') return;
+
+            autoMode = modo === 'auto';
+            if (lastUpdateTime > 0 && !esp32Offline) {
+                atualizarUIMotor(motorEstado, autoMode);
+            }
+            atualizarUIModo();
+        });
+
         // Verifica desconexão periódica
         setInterval(() => {
             if (lastUpdateTime > 0 && (Date.now() - lastUpdateTime) > OFFLINE_TIMEOUT) {
@@ -240,22 +270,24 @@ function iniciarFirebase() {
  * Chamado quando ESP32 não responde há muito tempo
  */
 function resetToOffline() {
+    if (esp32Offline) return;
+    esp32Offline = true;
     console.log("⚠️ ESP32 offline detectado!");
     
     // Dados dos sensores
-    document.getElementById('tempValue').textContent = '--.- °C';
+    setSensorValue('tempValue', '--.-');
     document.getElementById('tempProgress').style.width = '0%';
-    document.getElementById('tempStatus').innerHTML = '⏳ Aguardando dados';
+    document.getElementById('tempStatus').innerHTML = `${renderIcon('clock')} Aguardando dados`;
     document.getElementById('tempStatus').className = 'sensor-status status-offline';
     
-    document.getElementById('humValue').textContent = '--.- %';
+    setSensorValue('humValue', '--.-');
     document.getElementById('humProgress').style.width = '0%';
-    document.getElementById('humStatus').innerHTML = '⏳ Aguardando dados';
+    document.getElementById('humStatus').innerHTML = `${renderIcon('clock')} Aguardando dados`;
     document.getElementById('humStatus').className = 'sensor-status status-offline';
     
-    document.getElementById('soilValue').textContent = '--.- %';
+    setSensorValue('soilValue', '--.-');
     document.getElementById('soilProgress').style.width = '0%';
-    document.getElementById('soilStatus').innerHTML = '⏳ Aguardando dados';
+    document.getElementById('soilStatus').innerHTML = `${renderIcon('clock')} Aguardando dados`;
     document.getElementById('soilStatus').className = 'sensor-status status-offline';
     
     // Status ESP32
@@ -296,7 +328,7 @@ function resetToOffline() {
     document.getElementById('motorStatusDisplay').className = 'status-value offline';
     document.getElementById('motorStatusDisplay2').innerHTML = 'Desconectado';
     document.getElementById('motorStatusDisplay2').className = 'status-value offline';
-    document.getElementById('motorStatusBar').innerHTML = '<i class="fas fa-motor"></i> Sistema aguardando conexão';
+    document.getElementById('motorStatusBar').innerHTML = `${renderIcon('settings')} Sistema aguardando conexão`;
     document.getElementById('motorStatusBar').style.background = 'var(--gray-100)';
     
     // Desabilita botões
@@ -305,7 +337,7 @@ function resetToOffline() {
         btn.style.opacity = '0.5';
     });
     
-    addAlert('⚠️ ESP32 offline! Aguardando reconexão...', 'warning');
+    addAlert('ESP32 offline! Aguardando reconexão...', 'warning');
 }
 
 /**
@@ -315,16 +347,28 @@ function resetToOffline() {
 function atualizarDadosFirebase(dados) {
     console.log("📥 Dados recebidos:", dados);
     
-    if (lastUpdateTime > 0 && (Date.now() - lastUpdateTime) > OFFLINE_TIMEOUT) {
-        addAlert('✅ ESP32 reconectado! Dados recebidos.', 'success');
+    if (esp32Offline || (lastUpdateTime > 0 && (Date.now() - lastUpdateTime) > OFFLINE_TIMEOUT)) {
+        addAlert('ESP32 reconectado! Dados recebidos.', 'success');
     }
+    esp32Offline = false;
     lastUpdateTime = Date.now();
+
+    const motorInfo = dados.motor && typeof dados.motor === 'object' ? dados.motor : null;
+    const motorValue = motorInfo ? motorInfo.motor : dados.motor;
+    const modoValue = typeof motorInfo?.modo === 'string' ? motorInfo.modo : dados.modo;
+    if (modoValue === 'auto' || modoValue === 'manual') {
+        autoMode = modoValue === 'auto';
+    }
+    if (typeof motorValue === 'boolean') {
+        motorEstado = motorValue ? 'on' : 'off';
+        atualizarUIMotor(motorEstado, autoMode);
+    }
 
     // Atualiza temperatura
     if (dados.temperatura !== undefined && dados.temperatura !== null) {
         let temp = parseFloat(dados.temperatura);
         if (!isNaN(temp)) {
-            document.getElementById('tempValue').textContent = temp + ' °C';
+            setSensorValue('tempValue', temp);
             const TEMP_MAX = 45;
             let percent = (temp / TEMP_MAX) * 100;
             if (percent > 100) percent = 100;
@@ -347,7 +391,7 @@ function atualizarDadosFirebase(dados) {
     if (dados.humidade !== undefined && dados.humidade !== null) {
         let hum = parseFloat(dados.humidade);
         if (!isNaN(hum)) {
-            document.getElementById('humValue').textContent = hum + ' %';
+            setSensorValue('humValue', hum);
             document.getElementById('humProgress').style.width = hum + '%';
             document.getElementById('humStatus').innerHTML = '✓ Online';
             document.getElementById('humStatus').className = 'sensor-status status-good';
@@ -366,7 +410,7 @@ function atualizarDadosFirebase(dados) {
     if (dados.solo !== undefined && dados.solo !== null) {
         let solo = parseFloat(dados.solo);
         if (!isNaN(solo)) {
-            document.getElementById('soilValue').textContent = solo + ' %';
+            setSensorValue('soilValue', solo);
             document.getElementById('soilProgress').style.width = solo + '%';
             document.getElementById('soilStatus').innerHTML = '✓ Online';
             document.getElementById('soilStatus').className = 'sensor-status status-good';
@@ -400,30 +444,6 @@ function atualizarDadosFirebase(dados) {
         }
     }
 
-    // Atualiza UI dos botões conforme modo
-    const btnOn = document.querySelector('.btn-control.on');
-    const btnOff = document.querySelector('.btn-control.off');
-    const btnAuto = document.querySelector('.btn-control.auto');
-    const toggleAuto = document.getElementById('autoModeToggle');
-    
-    if (btnOn && btnOff && btnAuto && toggleAuto) {
-        if (autoMode) {
-            btnOn.disabled = true;
-            btnOff.disabled = true;
-            btnOn.style.opacity = '0.5';
-            btnOff.style.opacity = '0.5';
-            btnAuto.classList.add('active');
-            toggleAuto.classList.add('active');
-        } else {
-            btnOn.disabled = false;
-            btnOff.disabled = false;
-            btnOn.style.opacity = '1';
-            btnOff.style.opacity = '1';
-            btnAuto.classList.remove('active');
-            toggleAuto.classList.remove('active');
-        }
-    }
-
     // Atualiza status ESP32
     document.getElementById('espStatus').innerHTML = 'Online';
     document.getElementById('espStatus').className = 'status-value online';
@@ -437,11 +457,7 @@ function atualizarDadosFirebase(dados) {
     if (dados.ip) document.getElementById('espIP').textContent = dados.ip;
     document.getElementById('ultimaComunicacao').textContent = new Date().toLocaleTimeString();
 
-    // Ativa botões
-    document.querySelectorAll('.btn-control').forEach(btn => {
-        btn.disabled = false;
-        btn.style.opacity = '1';
-    });
+    atualizarUIModo();
 
     // Atualiza gráficos
     atualizarGraficos(dados);
@@ -458,7 +474,7 @@ function atualizarDadosFirebase(dados) {
 function controlarMotor(comando) {
     // Impede controle manual em modo automático
     if ((comando === 'on' || comando === 'off') && autoMode) {
-        showToast('❌ Modo automático ativo! Desative para controle manual.', 'warning');
+        showToast('Modo automático ativo! Desative para controle manual.', 'warning');
         return;
     }
 
@@ -466,6 +482,7 @@ function controlarMotor(comando) {
     if (comando === 'auto') {
         autoMode = true;
         ultimoComandoAuto = null;  // Reseta para que automação avalie condições
+        atualizarUIModo();
         showToast('🤖 Modo automático ativado!', 'success');
         addAlert('Modo automático ativado', 'success');
         registrarLog('motor', 'Modo automático ativado');
@@ -477,7 +494,7 @@ function controlarMotor(comando) {
     // 🟢 Ligar motor MANUALMENTE
     if (comando === 'on') {
         if (motorEstado === 'on') {
-            showToast('⚠️ Motor já está ligado!', 'warning');
+            showToast('Motor já está ligado!', 'warning');
             return;
         }
         // Limpar timeout anterior se existir
@@ -497,15 +514,15 @@ function controlarMotor(comando) {
         timeoutAutoDesliga = setTimeout(() => {
             if (motorEstado === 'on' && !autoMode) {
                 controlarMotor('off');
-                showToast('⏱️ Motor desligado automaticamente após 2 minutos!', 'info');
-                addAlert('⏱️ Motor desligado automaticamente (limite de 2 minutos)', 'warning');
+                showToast('Motor desligado automaticamente após 2 minutos!', 'info');
+                addAlert('Motor desligado automaticamente (limite de 2 minutos)', 'warning');
             }
         }, MOTOR_MAX_TIME);
     }
     // 🔴 Desligar motor MANUALMENTE
     else if (comando === 'off') {
         if (motorEstado === 'off') {
-            showToast('⚠️ Motor já está desligado!', 'warning');
+            showToast('Motor já está desligado!', 'warning');
             return;
         }
         // Limpar timeout
@@ -535,7 +552,7 @@ function acionarMotorAutomatico(comando) {
         motorEstado = 'on';
         motorStartTime = Date.now();
         atualizarUIMotor('on', true);
-        addAlert('💧 Solo seco! Irrigação automática ligada', 'warning');
+        addAlert('Solo seco! Irrigação automática ligada', 'warning');
         registrarLog('motor', 'Automático: LIGADO por condição de solo seco');
         
         // Envia comando
@@ -545,7 +562,7 @@ function acionarMotorAutomatico(comando) {
         timeoutAutoDesliga = setTimeout(() => {
             if (motorEstado === 'on' && autoMode) {
                 acionarMotorAutomatico('off');
-                addAlert('⏱️ Motor desligado automaticamente após 2 minutos (Auto)', 'info');
+                addAlert('Motor desligado automaticamente após 2 minutos (Auto)', 'info');
             }
         }, MOTOR_MAX_TIME);
     } 
@@ -553,7 +570,7 @@ function acionarMotorAutomatico(comando) {
         motorEstado = 'off';
         motorStartTime = 0;
         atualizarUIMotor('off', true);
-        addAlert('✅ Solo úmido! Irrigação automática desligada', 'success');
+        addAlert('Solo úmido! Irrigação automática desligada', 'success');
         registrarLog('motor', 'Automático: DESLIGADO por condição de solo úmido');
         
         // Envia comando
@@ -571,7 +588,7 @@ function atualizarUIMotor(estado, isAuto = false) {
     const statusClass = estado === 'on' ? 'online' : 'offline';
     const statusText = estado === 'on' ? 'Ligado' : 'Desligado';
     const bgColor = estado === 'on' ? '#d1fae5' : '#fee2e2';
-    const icon = estado === 'on' ? 'fa-play-circle' : 'fa-stop-circle';
+    const icon = estado === 'on' ? 'play' : 'stop';
     
     // Atualiza displays de status
     document.getElementById('motorStatusDisplay').textContent = statusText + ' ' + modoText;
@@ -581,7 +598,7 @@ function atualizarUIMotor(estado, isAuto = false) {
     
     // Atualiza barra de status
     const bar = document.getElementById('motorStatusBar');
-    bar.innerHTML = `<i class="fas ${icon}"></i> Motor ${statusText.toUpperCase()} ${modoText}`;
+    bar.innerHTML = `${renderIcon(icon)} Motor ${statusText.toUpperCase()} ${modoText}`;
     bar.style.background = bgColor;
     
     // Atualiza botões
@@ -591,6 +608,27 @@ function atualizarUIMotor(estado, isAuto = false) {
     } else {
         document.querySelector('.btn-control.off')?.classList.add('active');
     }
+}
+
+function atualizarUIModo() {
+    const indisponivel = esp32Offline || lastUpdateTime === 0;
+    const btnOn = document.querySelector('.btn-control.on');
+    const btnOff = document.querySelector('.btn-control.off');
+    const btnAuto = document.querySelector('.btn-control.auto');
+    const toggleAuto = document.getElementById('autoModeToggle');
+
+    if (toggleAuto) toggleAuto.classList.toggle('active', autoMode);
+    if (btnAuto) {
+        btnAuto.classList.toggle('active', autoMode);
+        btnAuto.disabled = indisponivel;
+        btnAuto.style.opacity = indisponivel ? '0.5' : '1';
+    }
+
+    [btnOn, btnOff].forEach(btn => {
+        if (!btn) return;
+        btn.disabled = indisponivel || autoMode;
+        btn.style.opacity = btn.disabled ? '0.5' : '1';
+    });
 }
 
 /**
@@ -609,6 +647,8 @@ function toggleAutoMode() {
         document.querySelector('.btn-control.on').style.opacity = '1';
         document.querySelector('.btn-control.off').style.opacity = '1';
         document.querySelector('.btn-control.auto').classList.remove('active');
+        atualizarUIModo();
+        if (database) database.ref('comandos/motor').set({ modo: 'manual', timestamp: Date.now() });
     } else {
         controlarMotor('auto');
     }
@@ -617,6 +657,130 @@ function toggleAutoMode() {
 // ============================================================
 // 7️⃣ FUNÇÕES DE GRÁFICOS
 // ============================================================
+
+function getChartTheme() {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    return dark
+        ? {
+            text: '#c2ccbe',
+            grid: 'rgba(194, 204, 190, 0.12)',
+            surface: '#26342b',
+            tooltipBackground: '#202a23',
+            tooltipBorder: 'rgba(255, 255, 255, 0.12)',
+            tooltipText: '#eff3ea'
+        }
+        : {
+            text: '#687568',
+            grid: 'rgba(44, 59, 50, 0.09)',
+            surface: '#fffefa',
+            tooltipBackground: '#293a2f',
+            tooltipBorder: 'rgba(255, 255, 255, 0.16)',
+            tooltipText: '#fffefa'
+        };
+}
+
+function createChartOptions({ unit, max, showLegend = false, combined = false }) {
+    const theme = getChartTheme();
+    const axisTicks = {
+        color: theme.text,
+        padding: 10,
+        font: { family: "'Segoe UI', Tahoma, sans-serif", size: 11 },
+        maxTicksLimit: 8
+    };
+
+    const scales = {
+        x: {
+            grid: { display: false, drawTicks: false },
+            border: { display: false },
+            ticks: { ...axisTicks, maxRotation: 0 }
+        },
+        y: {
+            min: 0,
+            max,
+            grid: { color: theme.grid, drawTicks: false },
+            border: { display: false },
+            ticks: {
+                ...axisTicks,
+                callback: value => `${value}${unit}`
+            }
+        }
+    };
+
+    if (combined) {
+        scales.temperature = {
+            position: 'right',
+            min: 0,
+            max: 50,
+            grid: { display: false, drawTicks: false },
+            border: { display: false },
+            ticks: {
+                ...axisTicks,
+                callback: value => `${value} °C`
+            }
+        };
+    }
+
+    return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        layout: { padding: { top: 8, right: 8, bottom: 0, left: 0 } },
+        animation: { duration: 450, easing: 'easeOutCubic' },
+        plugins: {
+            legend: {
+                display: showLegend,
+                position: 'bottom',
+                labels: {
+                    color: theme.text,
+                    usePointStyle: true,
+                    pointStyle: 'circle',
+                    boxWidth: 8,
+                    boxHeight: 8,
+                    padding: 18,
+                    font: { family: "'Segoe UI', Tahoma, sans-serif", size: 12 }
+                }
+            },
+            tooltip: {
+                backgroundColor: theme.tooltipBackground,
+                titleColor: theme.tooltipText,
+                bodyColor: theme.tooltipText,
+                borderColor: theme.tooltipBorder,
+                borderWidth: 1,
+                padding: 12,
+                cornerRadius: 10,
+                displayColors: showLegend,
+                usePointStyle: true,
+                titleFont: { family: "'Segoe UI', Tahoma, sans-serif", size: 12, weight: '600' },
+                bodyFont: { family: "'Segoe UI', Tahoma, sans-serif", size: 12 }
+            }
+        },
+        scales
+    };
+}
+
+function atualizarTemaGraficos() {
+    const theme = getChartTheme();
+
+    Object.values(charts).forEach(chart => {
+        if (!chart) return;
+
+        chart.options.plugins.legend.labels.color = theme.text;
+        Object.values(chart.options.scales).forEach(scale => {
+            if (scale.ticks) scale.ticks.color = theme.text;
+            if (scale.grid && scale.grid.display !== false) scale.grid.color = theme.grid;
+        });
+        chart.options.plugins.tooltip.backgroundColor = theme.tooltipBackground;
+        chart.options.plugins.tooltip.borderColor = theme.tooltipBorder;
+        chart.options.plugins.tooltip.titleColor = theme.tooltipText;
+        chart.options.plugins.tooltip.bodyColor = theme.tooltipText;
+        chart.data.datasets.forEach(dataset => {
+            dataset.pointBorderColor = theme.surface;
+            dataset.pointHoverBorderColor = theme.surface;
+        });
+        chart.update('none');
+    });
+}
 
 /**
  * Atualiza gráficos com novos dados
@@ -649,40 +813,72 @@ function atualizarGraficos(dados) {
  */
 function iniciarGraficos() {
     const labels = Array.from({ length: 24 }, (_, i) => i + ':00');
-    
+    const theme = getChartTheme();
+    const createDataset = (label, data, color, fill, yAxisID) => ({
+        label,
+        data,
+        yAxisID,
+        borderColor: color,
+        backgroundColor: fill,
+        borderWidth: 2.5,
+        borderCapStyle: 'round',
+        borderJoinStyle: 'round',
+        tension: 0.36,
+        fill: true,
+        spanGaps: true,
+        pointRadius: context => {
+            if (context.raw === null || context.raw === undefined) return 0;
+            const hasOtherPoint = context.dataset.data.some((value, index) =>
+                index !== context.dataIndex && value !== null && value !== undefined
+            );
+            return hasOtherPoint ? 0 : 4;
+        },
+        pointHoverRadius: 5,
+        pointHitRadius: 12,
+        pointBackgroundColor: color,
+        pointBorderColor: theme.surface,
+        pointBorderWidth: 1.5,
+        pointHoverBorderColor: theme.surface,
+        pointHoverBorderWidth: 2
+    });
+
+    const temperature = '#c47a61';
+    const airHumidity = '#6c939b';
+    const soilHumidity = '#718b58';
+
     // Gráfico principal (3 sensores)
     charts.mainChart = new Chart(document.getElementById('mainChart'), {
         type: 'line',
         data: {
             labels,
             datasets: [
-                { label: 'Temperatura (°C)', data: Array(24).fill(null), borderColor: '#ff6b6b', tension: 0.4 },
-                { label: 'Humidade Ar (%)', data: Array(24).fill(null), borderColor: '#4a90e2', tension: 0.4 },
-                { label: 'Humidade Solo (%)', data: Array(24).fill(null), borderColor: '#2ecc71', tension: 0.4 }
+                createDataset('Temperatura (°C)', Array(24).fill(null), temperature, 'rgba(196, 122, 97, 0.12)', 'temperature'),
+                createDataset('Humidade do ar (%)', Array(24).fill(null), airHumidity, 'rgba(108, 147, 155, 0.12)', 'y'),
+                createDataset('Humidade do solo (%)', Array(24).fill(null), soilHumidity, 'rgba(113, 139, 88, 0.12)', 'y')
             ]
         },
-        options: { responsive: true, maintainAspectRatio: false }
+        options: createChartOptions({ unit: '%', max: 100, showLegend: true, combined: true })
     });
     
     // Gráfico de temperatura
     charts.tempChart = new Chart(document.getElementById('tempChart'), {
         type: 'line',
-        data: { labels, datasets: [{ label: 'Temperatura', data: Array(24).fill(null), borderColor: '#ff6b6b' }] },
-        options: { responsive: true }
+        data: { labels, datasets: [createDataset('Temperatura (°C)', Array(24).fill(null), temperature, 'rgba(196, 122, 97, 0.12)', 'y')] },
+        options: createChartOptions({ unit: ' °C', max: 50 })
     });
     
     // Gráfico de humidade do ar
     charts.humChart = new Chart(document.getElementById('humChart'), {
         type: 'line',
-        data: { labels, datasets: [{ label: 'Humidade Ar', data: Array(24).fill(null), borderColor: '#4a90e2' }] },
-        options: { responsive: true }
+        data: { labels, datasets: [createDataset('Humidade do ar (%)', Array(24).fill(null), airHumidity, 'rgba(108, 147, 155, 0.12)', 'y')] },
+        options: createChartOptions({ unit: '%', max: 100 })
     });
     
     // Gráfico de humidade do solo
     charts.soilChart = new Chart(document.getElementById('soilChart'), {
         type: 'line',
-        data: { labels, datasets: [{ label: 'Humidade Solo', data: Array(24).fill(null), borderColor: '#2ecc71' }] },
-        options: { responsive: true }
+        data: { labels, datasets: [createDataset('Humidade do solo (%)', Array(24).fill(null), soilHumidity, 'rgba(113, 139, 88, 0.12)', 'y')] },
+        options: createChartOptions({ unit: '%', max: 100 })
     });
 }
 
@@ -728,7 +924,7 @@ async function iniciarPrevisaoTempo() {
                 <img src="https://openweathermap.org/img/wn/${icone}.png">
                 <div>
                     <strong>${temp}°C</strong> - ${desc}<br>
-                    <small>🌧️ Chance de chuva: ${chanceChuva}%</small>
+                    <small>${renderIcon('cloud-rain')} Chance de chuva: ${chanceChuva}%</small>
                 </div>
             `;
             
@@ -736,16 +932,16 @@ async function iniciarPrevisaoTempo() {
             const rainAlertMsg = document.getElementById('rainAlertMsg');
             if (chanceChuva > 90) {
                 rainAlertDiv.style.display = 'flex';
-                rainAlertMsg.innerHTML = `🌧️ Atenção: ${chanceChuva}% de chance de chuva.`;
+                rainAlertMsg.textContent = `Atenção: ${chanceChuva}% de chance de chuva.`;
                 if (!rainAlertActive) {
                     rainAlertActive = true;
-                    addAlert(`🌧️ Alerta: ${chanceChuva}% de chance de chuva.`, 'warning');
+                    addAlert(`Alerta: ${chanceChuva}% de chance de chuva.`, 'warning');
                 }
             } else {
                 rainAlertDiv.style.display = 'none';
                 if (rainAlertActive) {
                     rainAlertActive = false;
-                    addAlert('✅ Condições normais. Alerta de chuva encerrado.', 'success');
+                    addAlert('Condições normais. Alerta de chuva encerrado.', 'success');
                 }
             }
         } catch (e) {
@@ -764,12 +960,12 @@ function iniciarEscuta() {
     if (!recognition) { alert('Seu navegador não suporta voz'); return; }
     const btn = document.querySelector('.voice-btn');
     btn.classList.add('listening');
-    btn.innerHTML = '<i class="fas fa-microphone"></i> Ouvindo...';
+    btn.innerHTML = `${renderIcon('mic')} Ouvindo...`;
     recognition.start();
     recognition.onresult = (e) => {
         const comando = e.results[0][0].transcript.toLowerCase();
         btn.classList.remove('listening');
-        btn.innerHTML = '<i class="fas fa-microphone"></i> Comando de Voz';
+        btn.innerHTML = `${renderIcon('mic')} Comando de Voz`;
         if (comando.includes('modo automático') || comando.includes('modo auto')) {
             toggleAutoMode();
         } else if (comando.includes('ligar motor')) {
@@ -808,7 +1004,7 @@ function adicionarSensor() {
     sensoresAdicionais.push(novoSensor);
     document.getElementById('sensores-lista').innerHTML += `<div class="setting-item"><div class="setting-info"><strong>${novoSensor.nome}</strong><small>GPIO ${novoSensor.gpio}</small></div><span class="status-value waiting">Aguardando</span></div>`;
     document.getElementById('novoSensorForm').style.display = 'none';
-    addAlert('✅ Sensor ' + novoSensor.nome + ' adicionado!', 'success');
+    addAlert('Sensor ' + novoSensor.nome + ' adicionado!', 'success');
 }
 
 /**
@@ -839,7 +1035,8 @@ function addAlert(mensagem, tipo) {
     if (!alertasLista) return;
     const div = document.createElement('div');
     div.className = 'alert-item';
-    div.innerHTML = `<div class="alert-icon ${tipo}"><i class="fas fa-${tipo === 'warning' ? 'exclamation' : 'info-circle'}"></i></div><div>${mensagem}</div><small>agora</small>`;
+    const icon = tipo === 'warning' ? 'alert' : tipo === 'success' ? 'check' : 'info';
+    div.innerHTML = `<div class="alert-icon ${tipo}">${renderIcon(icon)}</div><div>${mensagem}</div><small>agora</small>`;
     alertasLista.insertBefore(div, alertasLista.firstChild);
     if (alertasLista.children.length > 10) alertasLista.removeChild(alertasLista.lastChild);
     registrarLog('alerta', mensagem);
@@ -878,7 +1075,7 @@ function carregarLogs() {
             if (acao && log.acao !== acao) return;
             const div = document.createElement('div');
             div.className = 'alert-item';
-            div.innerHTML = `<div class="alert-icon success"><i class="fas fa-info-circle"></i></div><div><strong>${log.acao.toUpperCase()}</strong> - ${log.detalhes}</div><small>${new Date(log.timestamp).toLocaleTimeString()}</small>`;
+            div.innerHTML = `<div class="alert-icon success">${renderIcon('info')}</div><div><strong>${log.acao.toUpperCase()}</strong> - ${log.detalhes}</div><small>${new Date(log.timestamp).toLocaleTimeString()}</small>`;
             logsLista.appendChild(div);
         });
         if (logsLista.children.length === 0) logsLista.innerHTML = '<div class="alert-item">Nenhum log encontrado</div>';
@@ -914,7 +1111,7 @@ function exportarDados() {
         a.href = URL.createObjectURL(blob);
         a.download = `greenagro_${new Date().toISOString().split('T')[0]}.csv`;
         a.click();
-        addAlert('✅ Dados exportados!', 'success');
+        addAlert('Dados exportados!', 'success');
     });
 }
 
@@ -936,7 +1133,7 @@ function fazerBackup() {
     a.href = URL.createObjectURL(blob);
     a.download = `greenagro_backup_${new Date().toISOString().split('T')[0]}.json`;
     a.click();
-    addAlert('✅ Backup realizado!', 'success');
+    addAlert('Backup realizado!', 'success');
 }
 
 /**
@@ -948,7 +1145,7 @@ function requestNotificationPermission() {
         if (p === 'granted') {
             messaging.getToken({ vapidKey: VAPID_KEY }).then(token => {
                 console.log('Token:', token);
-                addAlert('✅ Notificações ativadas!', 'success');
+                addAlert('Notificações ativadas!', 'success');
             });
         }
     });
